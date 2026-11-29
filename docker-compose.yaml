@@ -1,0 +1,40 @@
+services:
+  api:
+    build: .
+    container_name: aegis-vault-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - localstack
+    networks:
+      - aegis-net
+
+  db:
+    image: postgres:16-alpine
+    container_name: aegis-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+    ports:
+      - "5432:5432"
+    networks:
+      - aegis-net
+
+  localstack:
+    image: localstack/localstack:latest
+    container_name: aegis-aws-local
+    environment:
+      - SERVICES=s3
+      - DEFAULT_REGION=us-east-1
+    ports:
+      - "4566:4566"
+    networks:
+      - aegis-net
+
+networks:
+  aegis-net:
+    driver: bridge
