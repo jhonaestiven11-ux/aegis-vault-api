@@ -9,9 +9,6 @@ def get_s3_client():
     return boto3.client(
         "s3",
         region_name=settings.AWS_REGION,
-        aws_access_key_id=settings.S3_ACCESS_KEY,
-        aws_secret_access_key=settings.S3_SECRET_KEY,
-        endpoint_url=settings.S3_ENDPOINT or None,
     )
 
 
