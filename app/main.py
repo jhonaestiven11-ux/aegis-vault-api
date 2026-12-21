@@ -2,7 +2,7 @@ import json
 import logging
 import time
 import uuid
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -15,6 +15,11 @@ from app.security import (
     hash_password,
     require_roles,
     verify_password,
+)
+from app.storage import (
+    generate_secure_download_url,
+    list_vault_documents,
+    upload_pii_document,
 )
 
 # Structured JSON logger for SOC / CloudWatch Logs ingestion
@@ -59,6 +64,7 @@ def health_check():
         "status": "healthy",
         "service": settings.APP_NAME,
         "environment": settings.APP_ENV,
+        "s3_bucket": settings.S3_BUCKET,
         "vuln_mode": settings.VULN_MODE,
     }
 
@@ -115,3 +121,52 @@ def test_rbac_guard(current_user: User = Depends(require_roles(["admin", "audito
         "message": f"Access granted to {current_user.username}",
         "role": current_user.role,
     }
+
+
+@app.post("/api/v1/vault/upload", status_code=status.HTTP_201_CREATED)
+async def upload_document_to_vault(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    file_bytes = await file.read()
+    safe_filename = f"{uuid.uuid4()}_{file.filename}"
+    object_key = f"users/{current_user.username}/{safe_filename}"
+
+    result = upload_pii_document(
+        file_bytes=file_bytes,
+        object_key=object_key,
+        content_type=file.content_type,
+    )
+
+    logger.info(json.dumps({
+        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "event_type": "pii_document_uploaded",
+        "username": current_user.username,
+        "bucket": result["bucket"],
+        "object_key": object_key,
+        "size_bytes": len(file_bytes),
+    }))
+    return result
+
+
+@app.get("/api/v1/vault/files")
+def list_my_vault_documents(current_user: User = Depends(get_current_user)):
+    prefix = f"users/{current_user.username}/"
+    files = list_vault_documents(prefix=prefix)
+    return {"owner": current_user.username, "count": len(files), "files": files}
+
+
+@app.get("/api/v1/vault/download/{object_key:path}")
+def get_document_download_link(
+    object_key: str,
+    current_user: User = Depends(get_current_user),
+):
+    expected_prefix = f"users/{current_user.username}/"
+    if not object_key.startswith(expected_prefix) and current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: object belongs to another user",
+        )
+
+    url = generate_secure_download_url(object_key=object_key, expires_in=300)
+    return {"object_key": object_key, "expires_in_seconds": 300, "presigned_url": url}

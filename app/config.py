@@ -12,6 +12,7 @@ class Settings:
     DB_USER: str = os.getenv("DB_USER", "aegis_admin")
     DB_PASS: str = os.getenv("DB_PASS", "LocalDevPass123!")
 
+    AWS_REGION: str = os.getenv("AWS_REGION", "us-east-2")
     S3_ENDPOINT: str = os.getenv("S3_ENDPOINT", "http://localstack:4566")
     S3_BUCKET: str = os.getenv("S3_BUCKET", "aegis-pii-documents")
     S3_ACCESS_KEY: str = os.getenv("S3_ACCESS_KEY", "test")
