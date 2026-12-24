@@ -15,6 +15,20 @@ A security-first **FastAPI** backend designed for private document storage and r
 - **Infrastructure as Code:** Reproducible AWS infrastructure defined and validated in **Terraform** (`terraform/`).
 - **Observability & FinOps:** **CloudWatch** alarms (`aegis-ec2-high-cpu`) with **SNS** email alerts, **CloudTrail** management-event auditing, and **AWS Budgets / Cost Explorer** tagging for cost tracking.
 
+```mermaid
+flowchart LR
+    User["Client / Swagger"] -->|HTTPS / HTTP :8000| SG["Security Group<br/>(No Port 22)"]
+    SG --> EC2["AWS EC2 (us-east-2)<br/>IMDSv2 Required"]
+    EC2 --> Docker["FastAPI Container<br/>(python:3.12-slim / non-root)"]
+    Docker --> IAM["IAM Role (STS)<br/>No Static Keys"]
+    IAM --> S3["Private Amazon S3<br/>(Presigned URLs)"]
+
+    Admin["Admin / Dev"] -.->|SSM Session Manager| EC2
+    EC2 -.->|Metrics| CW["CloudWatch + SNS"]
+    GHA["GitHub Actions<br/>(Bandit + Trivy)"] -.->|CI/CD Security Gate| Docker
+    TF["Terraform (IaC)"] -.->|Provisions| EC2
+```
+
 ### Repository Structure
 
 ```text
