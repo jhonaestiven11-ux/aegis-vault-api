@@ -1,4 +1,4 @@
-  name: CI - Aegis Vault API
+name: CI - Aegis Vault API
 
 on:
   push:
