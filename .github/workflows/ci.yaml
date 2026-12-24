@@ -1,0 +1,26 @@
+  name: CI - Aegis Vault API
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  lint-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check Python syntax (compileall)
+        run: python -m compileall -q app/
+
+      - name: Build Docker image
+        run: docker build -t aegis-vault-api:ci .
