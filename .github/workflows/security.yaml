@@ -1,4 +1,4 @@
-name: Security Scan - Bandit
+name: Security Scan - Bandit & Trivy
 
 on:
   push:
@@ -17,10 +17,30 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
 
       - name: Install Bandit
         run: pip install bandit
 
       - name: Run Bandit security scan
         run: bandit -r app/ -ll
+
+  container-scan-trivy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t aegis-vault-api:sec .
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: 'aegis-vault-api:sec'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
