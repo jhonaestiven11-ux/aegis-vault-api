@@ -36,7 +36,7 @@ jobs:
         run: docker build -t aegis-vault-api:sec .
 
       - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: 'aegis-vault-api:sec'
           format: 'table'
